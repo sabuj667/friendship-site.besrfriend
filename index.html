@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Friendship Forever</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Courier New", monospace;
+      overflow: hidden;
+      background: black;
+      color: #00ff00;
+    }
+
+    canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 0;
+    }
+
+    .card {
+      position: relative;
+      z-index: 2;
+      background: rgba(0,0,0,0.85);
+      border: 2px solid #00ff00;
+      border-radius: 10px;
+      padding: 25px;
+      max-width: 600px;
+      margin: 80px auto;
+      text-align: center;
+      box-shadow: 0 0 20px #00ff00;
+      animation: glitch 1.5s infinite;
+    }
+
+    @keyframes glitch {
+      0% { text-shadow: 2px 2px #ff00ff; }
+      50% { text-shadow: -2px -2px #00ffff; }
+      100% { text-shadow: 2px -2px #ff00ff; }
+    }
+
+    h1, p {
+      margin-bottom: 15px;
+    }
+
+    input {
+      padding: 10px;
+      border-radius: 5px;
+      border: 2px solid #00ff00;
+      background: black;
+      color: #00ff00;
+      width: 80%;
+      font-size: 16px;
+    }
+
+    button {
+      padding: 10px 20px;
+      margin-top: 15px;
+      border: none;
+      border-radius: 5px;
+      background: #00ff00;
+      color: black;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    /* Locker keypad */
+    #lockerDisplay {
+      font-size: 22px;
+      letter-spacing: 8px;
+      background: black;
+      border: 2px solid #00ff00;
+      border-radius: 5px;
+      padding: 10px;
+      color: #00ff00;
+      margin-bottom: 15px;
+      width: 60%;
+      text-align: center;
+    }
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      max-width: 250px;
+      margin: 0 auto;
+    }
+    .key {
+      padding: 15px;
+      background: #111;
+      border: 2px solid #00ff00;
+      color: #00ff00;
+      font-size: 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .key:hover {
+      background: #00ff00;
+      color: black;
+    }
+
+    /* Stars & shooting star for last page */
+    .star {
+      position: absolute;
+      width: 2px;
+      height: 2px;
+      background: white;
+      border-radius: 50%;
+      animation: twinkle 2s infinite;
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.2; }
+      50% { opacity: 1; }
+    }
+    .shooting-star {
+      position: absolute;
+      width: 100px;
+      height: 2px;
+      background: linear-gradient(-45deg, white, transparent);
+      animation: shoot 3s linear infinite;
+    }
+    @keyframes shoot {
+      from {
+        transform: translateX(-200px) translateY(-200px);
+        opacity: 1;
+      }
+      to {
+        transform: translateX(100vw) translateY(100vh);
+        opacity: 0;
+      }
+    }
+    #message {
+      text-align: justify;
+      line-height: 1.8;
+      font-size: 18px;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+  <!-- Matrix canvas -->
+  <canvas id="matrix"></canvas>
+
+  <!-- Step 1 -->
+  <div class="card" id="step1">
+    <h1>👨‍💻 Access Portal</h1>
+    <p>Enter your name to continue:</p>
+    <input type="text" id="name" placeholder="Enter name..." />
+    <br>
+    <button onclick="goToPassword()">Proceed</button>
+  </div>
+
+  <!-- Step 2 (Locker style password) -->
+  <div class="card" id="step2" style="display:none;">
+    <h1 id="welcome"></h1>
+    <p>🔐 Enter 4-digit passcode:</p>
+    <div id="lockerDisplay">----</div>
+    <div class="keypad">
+      <div class="key" onclick="pressKey('1')">1</div>
+      <div class="key" onclick="pressKey('2')">2</div>
+      <div class="key" onclick="pressKey('3')">3</div>
+      <div class="key" onclick="pressKey('4')">4</div>
+      <div class="key" onclick="pressKey('5')">5</div>
+      <div class="key" onclick="pressKey('6')">6</div>
+      <div class="key" onclick="pressKey('7')">7</div>
+      <div class="key" onclick="pressKey('8')">8</div>
+      <div class="key" onclick="pressKey('9')">9</div>
+      <div class="key" onclick="clearCode()">⌫</div>
+      <div class="key" onclick="pressKey('0')">0</div>
+      <div class="key" onclick="checkLocker()">✔</div>
+    </div>
+  </div>
+
+  <!-- Step 3 -->
+  <div class="card" id="step3" style="display:none;">
+    <h1>🌌 আমার Special Friend 🌌</h1>
+    <p id="message"></p>
+  </div>
+
+  <script>
+    let userName = "";
+    let enteredCode = "";
+
+    // Matrix background
+    const canvas = document.getElementById("matrix");
+    const ctx = canvas.getContext("2d");
+    canvas.height = window.innerHeight;
+    canvas.width = window.innerWidth;
+
+    const letters = "01ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const fontSize = 14;
+    const columns = canvas.width / fontSize;
+    const drops = [];
+    for(let x = 0; x < columns; x++) drops[x] = 1;
+
+    function drawMatrix() {
+      ctx.fillStyle = "rgba(0, 0, 0, 0.05)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#0F0";
+      ctx.font = fontSize + "px monospace";
+      for(let i = 0; i < drops.length; i++) {
+        const text = letters.charAt(Math.floor(Math.random() * letters.length));
+        ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+        if(drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+        drops[i]++;
+      }
+    }
+    setInterval(drawMatrix, 50);
+
+    // Shooting stars (only on step3)
+    function createStars() {
+      const starsContainer = document.body;
+      for (let i = 0; i < 80; i++) {
+        let star = document.createElement("div");
+        star.className = "star";
+        star.style.top = Math.random() * window.innerHeight + "px";
+        star.style.left = Math.random() * window.innerWidth + "px";
+        starsContainer.appendChild(star);
+      }
+    }
+    function createShootingStar() {
+      let star = document.createElement("div");
+      star.className = "shooting-star";
+      star.style.top = Math.random() * window.innerHeight / 2 + "px";
+      star.style.left = Math.random() * window.innerWidth / 2 + "px";
+      document.body.appendChild(star);
+      setTimeout(() => { document.body.removeChild(star); }, 3000);
+    }
+
+    // Functions
+    function goToPassword() {
+      userName = document.getElementById("name").value;
+      if(userName === "") {
+        alert("⚠️ Please enter your name");
+        return;
+      }
+      document.getElementById("step1").style.display = "none";
+      document.getElementById("step2").style.display = "block";
+      document.getElementById("welcome").innerText = "Welcome, " + userName;
+    }
+
+    function pressKey(num) {
+      if (enteredCode.length < 4) {
+        enteredCode += num;
+        document.getElementById("lockerDisplay").innerText =
+          enteredCode.padEnd(4, "-");
+      }
+    }
+
+    function clearCode() {
+      enteredCode = enteredCode.slice(0, -1);
+      document.getElementById("lockerDisplay").innerText =
+        enteredCode.padEnd(4, "-");
+    }
+
+    function checkLocker() {
+      if(enteredCode === "7294") {
+        document.getElementById("step2").style.display = "none";
+        document.getElementById("step3").style.display = "block";
+        canvas.style.display = "none";
+        document.body.style.background = "radial-gradient(ellipse at bottom, #1b2735 0%, #090a0f 100%)";
+        createStars();
+        setInterval(createShootingStar, 3000);
+
+
+document.getElementById("message").innerHTML =
+  "⭐ প্রিয় " + userName + ",<br><br>" +
+  "তুমি শুধু আমার বন্ধু নও... তুমি আমার জীবনের এক অনন্য অধ্যায়। " +
+  "তোমার উপস্থিতি আমার প্রতিটি দিনকে আলাদা করে তোলে।<br><br>" +
+  "🌙 যখন পৃথিবীটা ফাঁকা মনে হয়, তখন তোমার কথা আমাকে ভরসা দেয়। " +
+  "তুমি আমার হাসির কারণ, তুমি আমার দুঃখের ওষুধ।<br><br>" +
+  "✨ তোমার সাথে কাটানো প্রতিটি মুহূর্ত আমার কাছে গল্পের মতো, " +
+  "যেন সিনেমার সবচেয়ে সুন্দর দৃশ্যগুলো শুধু আমাদের জন্য।<br><br>" +
+  "💖 আমি জানি, কথায় সবটা বোঝানো যায় না… " +
+  "কিন্তু সত্যিটা হলো, তুমি ছাড়া আমার পৃথিবী অসম্পূর্ণ। " +
+  "তুমি আমার best friend, আবার তুমি আমার হৃদয়ের এক বিশেষ জায়গা দখল করে আছো।<br><br>" +
+  "🌹 হয়তো আমরা একসাথে সবসময় থাকতে পারবো না,তুমি আমাকে বুঝো না আমার খারাপ লাগা গুলো jealousy গুলো বুঝো না" +
+  "কিন্তু আমি চাই তুমি জানো—তুমি সবসময় আমার কাছে সবচেয়ে প্রিয়, সবচেয়ে আপন।<br><br>" +
+  "❤️ তুমি আমার গল্পের সবচেয়ে সুন্দর অধ্যায়, " +
+  "যেটা ছাড়া আমার জীবন কখনো পূর্ণ হতো না।";
+   } else {
+        alert("❌ Wrong code! Try again.");
+        enteredCode = "";
+        document.getElementById("lockerDisplay").innerText = "----";
+      }
+    }
+  </script>
+</body>
+  </html>
